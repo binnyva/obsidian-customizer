@@ -1,0 +1,10 @@
+{
+  "id": "binnyva-customizer",
+  "name": "Customizer",
+  "version": "0.1.0",
+  "minAppVersion": "1.7.2",
+  "description": "Obsidian UI Updates for Personal Use",
+  "author": "Binny V A",
+  "authorUrl": "https://github.com/binnyva",
+  "isDesktopOnly": true
+}
