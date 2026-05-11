@@ -1,4 +1,4 @@
-import { App, MarkdownView, MetadataCache, TFile, normalizePath, moment } from 'obsidian';
+import { App, MarkdownView, TFile, normalizePath, moment } from 'obsidian';
 
 interface DailyNotesOptions {
 	folder?: string;
@@ -15,10 +15,6 @@ interface InternalDailyNotesPlugin {
 
 interface AppWithInternals extends App {
 	internalPlugins: { getPluginById(id: string): InternalDailyNotesPlugin | null };
-}
-
-interface MetadataCacheWithBacklinks extends MetadataCache {
-	getBacklinksForFile?(file: TFile): { data: Record<string, unknown> } | null;
 }
 
 function getDailyNotesSettings(app: App): Required<DailyNotesOptions> {
@@ -40,9 +36,12 @@ function isDailyNote(file: TFile, folder: string, format: string): boolean {
 }
 
 function getBacklinkCount(app: App, file: TFile): number {
-	const cache = app.metadataCache as MetadataCacheWithBacklinks;
-	const backlinks = cache.getBacklinksForFile?.(file);
-	return backlinks ? Object.keys(backlinks.data).length : 0;
+	const resolvedLinks = app.metadataCache.resolvedLinks;
+	let count = 0;
+	for (const targets of Object.values(resolvedLinks)) {
+		if (file.path in targets) count++;
+	}
+	return count;
 }
 
 function formatLinkText(count: number): string {

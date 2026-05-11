@@ -3,7 +3,7 @@ import { PluginSettings, SettingsTab, DEFAULT_SETTINGS } from './settings';
 import { injectDailyHeader, cleanupDailyHeader } from './daily-note-enhancer';
 
 export default class CustomizerPlugin extends Plugin {
-	settings: PluginSettings;
+	settings: PluginSettings = DEFAULT_SETTINGS;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -15,6 +15,14 @@ export default class CustomizerPlugin extends Plugin {
 
 		this.registerEvent(
 			this.app.workspace.on('layout-change', () => this.enhanceActiveView())
+		);
+
+		this.registerEvent(
+			this.app.metadataCache.on('resolved', () => this.enhanceActiveView())
+		);
+
+		this.registerEvent(
+			this.app.metadataCache.on('changed', () => this.enhanceActiveView())
 		);
 
 		this.app.workspace.onLayoutReady(() => this.enhanceActiveView());

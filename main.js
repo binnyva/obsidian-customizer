@@ -53,12 +53,12 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
 var import_obsidian2 = require("obsidian");
 var HEADER_CLASS = "customizer-daily-header";
 function getDailyNotesSettings(app) {
-  var _a, _b, _c, _d, _e;
-  const plugin = (_a = app.internalPlugins) == null ? void 0 : _a.getPluginById("daily-notes");
-  const options = (_c = (_b = plugin == null ? void 0 : plugin.instance) == null ? void 0 : _b.options) != null ? _c : {};
+  var _a, _b, _c, _d;
+  const plugin = app.internalPlugins.getPluginById("daily-notes");
+  const options = (_b = (_a = plugin == null ? void 0 : plugin.instance) == null ? void 0 : _a.options) != null ? _b : {};
   return {
-    folder: (_d = options.folder) != null ? _d : "",
-    format: (_e = options.format) != null ? _e : "YYYY-MM-DD"
+    folder: (_c = options.folder) != null ? _c : "",
+    format: (_d = options.format) != null ? _d : "YYYY-MM-DD"
   };
 }
 function isDailyNote(file, folder, format) {
@@ -70,10 +70,12 @@ function isDailyNote(file, folder, format) {
   return (0, import_obsidian2.moment)(file.basename, format, true).isValid();
 }
 function getBacklinkCount(app, file) {
-  var _a;
-  const cache = app.metadataCache;
-  const backlinks = (_a = cache.getBacklinksForFile) == null ? void 0 : _a.call(cache, file);
-  return backlinks ? Object.keys(backlinks.data).length : 0;
+  const resolvedLinks = app.metadataCache.resolvedLinks;
+  let count = 0;
+  for (const targets of Object.values(resolvedLinks)) {
+    if (file.path in targets) count++;
+  }
+  return count;
 }
 function formatLinkText(count) {
   if (count === 0) return "No links";
@@ -83,7 +85,7 @@ function formatLinkText(count) {
 function openBacklinksPanel(app) {
   const existing = app.workspace.getLeavesOfType("backlink");
   if (existing.length > 0) {
-    app.workspace.revealLeaf(existing[0]);
+    void app.workspace.revealLeaf(existing[0]);
     return;
   }
   const leaf = app.workspace.getRightLeaf(false);
@@ -134,6 +136,10 @@ function injectDailyHeader(app, view) {
 
 // src/main.ts
 var CustomizerPlugin = class extends import_obsidian3.Plugin {
+  constructor() {
+    super(...arguments);
+    this.settings = DEFAULT_SETTINGS;
+  }
   async onload() {
     await this.loadSettings();
     this.addSettingTab(new SettingsTab(this.app, this));
@@ -142,6 +148,12 @@ var CustomizerPlugin = class extends import_obsidian3.Plugin {
     );
     this.registerEvent(
       this.app.workspace.on("layout-change", () => this.enhanceActiveView())
+    );
+    this.registerEvent(
+      this.app.metadataCache.on("resolved", () => this.enhanceActiveView())
+    );
+    this.registerEvent(
+      this.app.metadataCache.on("changed", () => this.enhanceActiveView())
     );
     this.app.workspace.onLayoutReady(() => this.enhanceActiveView());
   }
